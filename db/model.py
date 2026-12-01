@@ -36,12 +36,13 @@ class CharacterDB:
 
     @classmethod
     def find_by_name(cls, db, name: str) -> Optional["CharacterDB"]:
-        result = db["characters"].find_one({"name": name})
-        return cls.from_dict(result) if result else None
+        row = db.execute("SELECT name, hp, defense, attack FROM Characters WHERE name = ?", (name,)).fetchone()
+        return cls.from_dict(row) if row else None
 
     @classmethod
     def find_all(cls, db) -> List["CharacterDB"]:
-        return [cls.from_dict(result) for result in db["characters"].find()]
+        rows = db.execute("SELECT * FROM Characters").fetchall()
+        return [cls.from_dict(row) for row in rows]
 
 
 @dataclass
@@ -74,12 +75,13 @@ class MonsterDB:
 
     @classmethod
     def find_all(cls, db) -> List["MonsterDB"]:
-        return [cls.from_dict(db, result) for result in db["monsters"].find()]
+        rows = db.execute("SELECT * FROM Monsters").fetchall()
+        return [cls.from_dict(db, row) for row in rows]
 
     @classmethod
     def find_by_name(cls, db, name: str) -> Optional["MonsterDB"]:
-        result = db["monsters"].find_one({"name": name})
-        return cls.from_dict(db, result) if result else None
+        row = db.execute("SELECT name, hp, defense, attack, dropable FROM Monsters WHERE name = ?", (name,)).fetchone()
+        return cls.from_dict(db, row) if row else None
 
     def to_enemy(self, db, difficulty: "Difficulty") -> "Enemy":
         """Construit un ennemi de jeu avec les multiplicateurs du lap appliqués."""
@@ -114,11 +116,12 @@ class ScoreDB:
 
     @classmethod
     def get_leaderboard(cls, db, limit: int = 10) -> List["ScoreDB"]:
-        results = db["scores"].find().sort("score", -1).limit(limit)
-        return [cls.from_dict(result) for result in results]
+        rows = db.execute("SELECT player_name, score FROM Scores ORDER BY score DESC LIMIT ?", (limit,)).fetchall()
+        return [cls.from_dict(row) for row in rows]
 
     def save(self, db) -> None:
-        db["scores"].insert_one(self.__dict__())
+        with db:
+            db.execute("INSERT INTO Scores (player_name, score) VALUES (?, ?)", (self.player_name, self.score))
 
 
 @dataclass
@@ -245,17 +248,19 @@ class Item:
 
     @classmethod
     def get_drop_rate(cls, db, rarity: str) -> float:
-        rarity_record = db["rarities"].find_one({"name": rarity})
+        rarity_record = db.execute("SELECT drop_rate FROM Rarities WHERE name = ?", (rarity,)).fetchone()
         if rarity_record is None:
             raise ValueError(f"Rareté inconnue : {rarity}")
-        return float(rarity_record.get("drop_rate", 0))
+        return float(rarity_record["drop_rate"])
 
     @classmethod
     def get_from_name(cls, db, name: str) -> "Item":
-        item_data = db["items"].find_one({"name": name})
+        item_data = db.execute("SELECT i.id, i.name, i.item_type, r.name AS rarity, i.consumable FROM Items i JOIN Rarities r ON r.id = i.id_rarity WHERE i.name = ?", (name,)).fetchone()
         if item_data is None:
             raise ValueError(f"Item inconnu : {name}")
-        return cls.from_dict(item_data)
+        effect_rows = db.execute("SELECT stat, value FROM Item_effect WHERE id_item = ?", (item_data["id"],)).fetchall()
+        effects = {row["stat"]: row["value"] for row in effect_rows}
+        return cls(name=item_data["name"], item_type=item_data["item_type"], rarity=item_data["rarity"], effect=effects, consumable=bool(item_data["consumable"]))
 
     def to_game_item(self, db, item_multiplier: float = 1.0) -> "Equipable | Consumable":
         from core.game_classes import Consumable, Equipable
@@ -349,10 +354,10 @@ class Difficulty:
 
     @classmethod
     def get_difficulty(cls, db, lap: int) -> "Difficulty":
-        diff_record = db["difficulty"].find_one({"lap": lap})
+        diff_record = db.execute("SELECT * FROM Difficulties WHERE lap = ?", (lap,)).fetchone()
         if diff_record is None:
             # Au-delà du dernier lap défini, on garde la difficulté maximale
-            diff_record = db["difficulty"].find_one(sort=[("lap", -1)])
+            diff_record = db.execute("SELECT * FROM Difficulties ORDER BY lap DESC LIMIT 1").fetchone()
         if diff_record is None:
             raise ValueError(
                 f"Impossible de trouver la difficulté pour le LAP {lap}")
