@@ -1,19 +1,18 @@
-# Morghul's Chronicles (Version corrigée)
+# Morghul's Chronicles (Version corrigée — SQLite)
 
-Jeu de combat au tour par tour en ligne de commande, développé en Python avec stockage des données dans MongoDB (et schéma + migration SQLite disponibles), correspondant à la version corrigée du projet d'études en 2ème année.
+Jeu de combat au tour par tour en ligne de commande, développé en Python avec stockage des données dans SQLite, à partir de la version de code corrigé de Rayan.
 
 ## Structure du projet
 
 ```text
 projet_mongodb/
 ├── main.py                # Point d'entrée du jeu
-├── requirements.txt       # Dépendances Python
+├── requirements.txt       # Dépendances Python (rich, readchar)
 ├── core/
 │   └── game_classes.py    # Logique métier (entités, combat, vagues, jeu)
 ├── db/
-│   ├── model.py           # Couche d'accès MongoDB (DTO + requêtes)
-│   ├── db_init.py         # Initialisation / seed MongoDB
-│   ├── db_init_sql.py     # Création et peuplement SQLite depuis MongoDB ou seed.sql
+│   ├── model.py           # Couche d'accès SQLite (DTO + requêtes)
+│   ├── db_init_sql.py     # Création et peuplement de game_db.sqlite
 │   ├── schema.sql         # Schéma relationnel SQLite
 │   └── seed.sql           # Données SQL initiales
 ├── ui/
@@ -26,27 +25,12 @@ projet_mongodb/
 
 ## Prérequis
 
-- Python 3
-- Une instance MongoDB accessible via la variable d'environnement `MONGO_URL`
+- Python 3 (le module `sqlite3` est inclus dans la bibliothèque standard)
 
 ## Installation & lancement
 
 ```bash
 pip install -r requirements.txt
-python -m db.db_init
-python main.py
-```
-
-## Base de données SQLite
-
-Pour créer et peupler la base SQLite (`game_db.sqlite`) depuis MongoDB :
-
-```bash
 python -m db.db_init_sql
-```
-
-Ou directement sans MongoDB à partir du script SQL (`db/seed.sql`) :
-
-```bash
-python -m db.db_init_sql --from-seed
+python main.py
 ```

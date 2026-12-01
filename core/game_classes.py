@@ -423,10 +423,10 @@ class Vague:
 
 class Game:
 
-    def __init__(self, player: Player, mongoClient, vague: Vague):
+    def __init__(self, player: Player, db, vague: Vague):
         self.player = player
-        # base de données MongoDB (client["game_db"])
-        self.mongoClient = mongoClient
+        # connexion SQLite (game_db.sqlite)
+        self.db = db
         self.vague = vague
 
     def _ask_player_name(self) -> str:
@@ -442,31 +442,31 @@ class Game:
             monsters=self.vague.ToSave(),
             inventaire=list(self.player.inventory)
         )
-        save_data.save(self.mongoClient)
+        save_data.save(self.db)
         Affichage.display_vue(VueInfoTour(
             self.player.team, f"Partie de {self.player.name} sauvegardée (vague {self.vague.vague_actuelle})", self.vague.monsters))
 
     def LoadGame(self) -> bool:
         """Charge une sauvegarde et la joue. Retourne True si le joueur veut quitter."""
-        save_data = SaveDB.find_all(self.mongoClient)
+        save_data = SaveDB.find_all(self.db)
         choix = Affichage.display_vue(
             VueChargerSauvegarde(save_data), len(save_data))
         if choix is None or not save_data:
             return False
         save = save_data[choix]
-        team = [Character.FromSave(self.mongoClient, char) for char in save.equipe]
-        inventory: List[Item] = [item.to_game_item(self.mongoClient)
+        team = [Character.FromSave(self.db, char) for char in save.equipe]
+        inventory: List[Item] = [item.to_game_item(self.db)
                                  for item in save.inventaire]
         self.player = Player(save.player_name, save.score, team, inventory)
         self.vague = Vague.FromSave(
-            self.mongoClient, save.vague_actuelle, save.monsters)
+            self.db, save.vague_actuelle, save.monsters)
         return self._play()
 
     def LaunchGame(self) -> bool:
         """Lance une nouvelle partie. Retourne True si le joueur veut quitter."""
         self.player = Player(self._ask_player_name(), 0, [], [])
-        self.vague = Vague(1, [], self.mongoClient)
-        self.player.CreateTeam(self.mongoClient)
+        self.vague = Vague(1, [], self.db)
+        self.player.CreateTeam(self.db)
         return self._play()
 
     def _play(self) -> bool:
@@ -478,16 +478,16 @@ class Game:
 
     def GameOver(self) -> bool:
         ScoreDB(player_name=self.player.name,
-                score=self.player.score).save(self.mongoClient)
+                score=self.player.score).save(self.db)
         # partie perdue : la sauvegarde n'a plus de sens
-        SaveDB.delete(self.mongoClient, self.player.name)
+        SaveDB.delete(self.db, self.player.name)
         Affichage.display_vue(VueInfoTour(
             self.player.team, f"Votre équipe est vaincue à la vague {self.vague.vague_actuelle}.\nScore final : {self.player.score}", self.vague.monsters))
         choix = Affichage.display_vue(VueGameOver(), 2)
         return choix == 1
 
     def ShowLeaderboard(self):
-        leaderboard_data = ScoreDB.get_leaderboard(self.mongoClient)
+        leaderboard_data = ScoreDB.get_leaderboard(self.db)
         Affichage.display_vue(VueLeaderboard(leaderboard_data))
 
     def Exit(self):

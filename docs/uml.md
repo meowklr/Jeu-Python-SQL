@@ -19,7 +19,7 @@ classDiagram
 
     class Game {
         +Player player
-        +MongoClient mongoClient
+        +Connection db
         +Vague vague
         +SaveGame()
         +LoadGame() bool
