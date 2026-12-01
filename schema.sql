@@ -1,0 +1,153 @@
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS "Rarities" (
+	"id" INTEGER NOT NULL,
+	"name" TEXT NOT NULL UNIQUE,
+	"drop_rate" NUMERIC NOT NULL,
+	PRIMARY KEY("id")
+);
+
+CREATE TABLE IF NOT EXISTS "Difficulties" (
+	"id" INTEGER NOT NULL,
+	"lap" INTEGER NOT NULL UNIQUE,
+	"health_multiplier" NUMERIC NOT NULL,
+	"attack_multiplier" NUMERIC NOT NULL,
+	"defense_multiplier" NUMERIC NOT NULL,
+	"item_multiplier" NUMERIC NOT NULL,
+	PRIMARY KEY("id")
+);
+
+CREATE TABLE IF NOT EXISTS "Characters" (
+	"id" INTEGER NOT NULL,
+	"name" TEXT NOT NULL UNIQUE,
+	"hp" INTEGER NOT NULL,
+	"defense" INTEGER NOT NULL,
+	"attack" INTEGER NOT NULL,
+	PRIMARY KEY("id")
+);
+
+CREATE TABLE IF NOT EXISTS "Monstres" (
+	"id" INTEGER NOT NULL,
+	"name" TEXT NOT NULL UNIQUE,
+	"hp" INTEGER NOT NULL,
+	"defense" INTEGER NOT NULL,
+	"attack" INTEGER NOT NULL,
+	PRIMARY KEY("id")
+);
+
+CREATE TABLE IF NOT EXISTS "Vagues" (
+	"id" INTEGER NOT NULL,
+	"start_number" INTEGER NOT NULL,
+	"end_number" INTEGER NOT NULL,
+	PRIMARY KEY("id")
+);
+
+CREATE TABLE IF NOT EXISTS "Items" (
+	"id" INTEGER NOT NULL,
+	"name" TEXT NOT NULL UNIQUE,
+	"item_type" TEXT NOT NULL,
+	"id_rarity" INTEGER NOT NULL,
+	"consumable" BOOLEAN NOT NULL,
+	PRIMARY KEY("id"),
+	FOREIGN KEY ("id_rarity") REFERENCES "Rarities"("id")
+	ON UPDATE NO ACTION ON DELETE NO ACTION
+);
+
+CREATE TABLE IF NOT EXISTS "Scores" (
+	"id" INTEGER NOT NULL,
+	"player_name" TEXT NOT NULL,
+	"score" INTEGER NOT NULL,
+	PRIMARY KEY("id")
+);
+
+CREATE TABLE IF NOT EXISTS "Saves" (
+	"id" INTEGER NOT NULL,
+	"player_name" TEXT NOT NULL UNIQUE,
+	"score" INTEGER NOT NULL,
+	"current_vague" INTEGER NOT NULL,
+	PRIMARY KEY("id")
+);
+
+CREATE TABLE IF NOT EXISTS "Monstres_vague" (
+	"id" INTEGER NOT NULL,
+	"id_monstre" INTEGER NOT NULL,
+	"id_vague" INTEGER NOT NULL,
+	PRIMARY KEY("id"),
+	FOREIGN KEY ("id_monstre") REFERENCES "Monstres"("id")
+	ON UPDATE NO ACTION ON DELETE NO ACTION,
+	FOREIGN KEY ("id_vague") REFERENCES "Vagues"("id")
+	ON UPDATE NO ACTION ON DELETE NO ACTION
+);
+
+CREATE TABLE IF NOT EXISTS "Monstres_dropables" (
+	"id" INTEGER NOT NULL,
+	"id_monstre" INTEGER NOT NULL,
+	"id_item" INTEGER NOT NULL,
+	PRIMARY KEY("id"),
+	FOREIGN KEY ("id_monstre") REFERENCES "Monstres"("id")
+	ON UPDATE NO ACTION ON DELETE NO ACTION,
+	FOREIGN KEY ("id_item") REFERENCES "Items"("id")
+	ON UPDATE NO ACTION ON DELETE NO ACTION
+);
+
+CREATE TABLE IF NOT EXISTS "Item_effect" (
+	"id" INTEGER NOT NULL,
+	"id_item" INTEGER NOT NULL,
+	"stat" TEXT NOT NULL,
+	"value" INTEGER NOT NULL,
+	PRIMARY KEY("id"),
+	FOREIGN KEY ("id_item") REFERENCES "Items"("id")
+	ON UPDATE NO ACTION ON DELETE NO ACTION
+);
+
+CREATE TABLE IF NOT EXISTS "Save_equipe" (
+	"id" INTEGER NOT NULL,
+	"id_save" INTEGER NOT NULL,
+	"id_character" INTEGER NOT NULL,
+	"hp" INTEGER NOT NULL,
+	"max_hp" INTEGER NOT NULL,
+	"attack" INTEGER NOT NULL,
+	"defense" INTEGER NOT NULL,
+	PRIMARY KEY("id"),
+	FOREIGN KEY ("id_save") REFERENCES "Saves"("id")
+	ON UPDATE NO ACTION ON DELETE CASCADE,
+	FOREIGN KEY ("id_character") REFERENCES "Characters"("id")
+	ON UPDATE NO ACTION ON DELETE NO ACTION
+);
+
+CREATE TABLE IF NOT EXISTS "Save_monsters" (
+	"id" INTEGER NOT NULL,
+	"id_save" INTEGER NOT NULL,
+	"id_monstre" INTEGER NOT NULL,
+	"hp" INTEGER NOT NULL,
+	"max_hp" INTEGER NOT NULL,
+	"attack" INTEGER NOT NULL,
+	"defense" INTEGER NOT NULL,
+	PRIMARY KEY("id"),
+	FOREIGN KEY ("id_save") REFERENCES "Saves"("id")
+	ON UPDATE NO ACTION ON DELETE CASCADE,
+	FOREIGN KEY ("id_monstre") REFERENCES "Monstres"("id")
+	ON UPDATE NO ACTION ON DELETE NO ACTION
+);
+
+CREATE TABLE IF NOT EXISTS "Save_inventaire" (
+	"id" INTEGER NOT NULL,
+	"id_save" INTEGER NOT NULL,
+	"id_item" INTEGER NOT NULL,
+	PRIMARY KEY("id"),
+	FOREIGN KEY ("id_save") REFERENCES "Saves"("id")
+	ON UPDATE NO ACTION ON DELETE CASCADE,
+	FOREIGN KEY ("id_item") REFERENCES "Items"("id")
+	ON UPDATE NO ACTION ON DELETE NO ACTION
+);
+
+CREATE TABLE IF NOT EXISTS "Save_equipe_equipement" (
+	"id" INTEGER NOT NULL,
+	"id_save_equipe" INTEGER NOT NULL,
+	"id_item" INTEGER NOT NULL,
+	PRIMARY KEY("id"),
+	FOREIGN KEY ("id_save_equipe") REFERENCES "Save_equipe"("id")
+	ON UPDATE NO ACTION ON DELETE CASCADE,
+	FOREIGN KEY ("id_item") REFERENCES "Items"("id")
+	ON UPDATE NO ACTION ON DELETE NO ACTION
+);
