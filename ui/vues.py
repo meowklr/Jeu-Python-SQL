@@ -3,7 +3,7 @@ from rich.panel import Panel
 from rich.columns import Columns
 from rich.layout import Layout
 from typing import Callable
-from affichage import Affichage
+from ui.affichage import Affichage
 
 
 OPTIONS_TOUR = ["Attaquer", "Utiliser un objet", "Passer", "Sauvegarder et quitter"]

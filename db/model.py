@@ -1,13 +1,13 @@
 """Couche d'accès aux données MongoDB (DTO + requêtes).
 
 Les classes de ce fichier représentent les documents stockés en base.
-Les classes de jeu (game_classes.py) sont construites à partir de ces DTO.
+Les classes de jeu (core/game_classes.py) sont construites à partir de ces DTO.
 """
 from dataclasses import dataclass
 from typing import Dict, List, Any, Optional, TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from game_classes import Enemy, Equipable, Consumable
+    from core.game_classes import Enemy, Equipable, Consumable
 
 
 @dataclass
@@ -83,7 +83,7 @@ class MonsterDB:
 
     def to_enemy(self, db, difficulty: "Difficulty") -> "Enemy":
         """Construit un ennemi de jeu avec les multiplicateurs du lap appliqués."""
-        from game_classes import Enemy
+        from core.game_classes import Enemy
 
         hp = int(self.hp * difficulty.health_multiplier)
         return Enemy(
@@ -258,7 +258,7 @@ class Item:
         return cls.from_dict(item_data)
 
     def to_game_item(self, db, item_multiplier: float = 1.0) -> "Equipable | Consumable":
-        from game_classes import Consumable, Equipable
+        from core.game_classes import Consumable, Equipable
 
         item_class = Consumable if self.consumable else Equipable
         drop_rate = min(1.0, Item.get_drop_rate(

@@ -3,12 +3,12 @@ import random
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
-from affichage import Affichage
-from vues import (OPTIONS_TOUR, VueChargerSauvegarde, VueChoixCible, VueGameOver, VueInfoTour,
-                  VueInventaire, VueLeaderboard, VueQuitter, VueSelectionCibleObjet,
-                  VueSelectionEquipe, VueTourJoueur)
-from model import (CharacterDB, CharacterSaveDB, Difficulty, MonsterDB, MonsterSaveDB,
-                   SaveDB, ScoreDB, VagueDB)
+from ui.affichage import Affichage
+from ui.vues import (OPTIONS_TOUR, VueChargerSauvegarde, VueChoixCible, VueGameOver, VueInfoTour,
+                     VueInventaire, VueLeaderboard, VueQuitter, VueSelectionCibleObjet,
+                     VueSelectionEquipe, VueTourJoueur)
+from db.model import (CharacterDB, CharacterSaveDB, Difficulty, MonsterDB, MonsterSaveDB,
+                      SaveDB, ScoreDB, VagueDB)
 
 ACTION_ATTAQUER, ACTION_OBJET, ACTION_PASSER, ACTION_SAUVEGARDER = range(4)
 

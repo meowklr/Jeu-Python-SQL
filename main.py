@@ -1,16 +1,17 @@
 import os
+import sqlite3
 
-from pymongo import MongoClient
-
-from affichage import Affichage
-from game_classes import Game, Player, Vague
-from vues import OPTIONS_ECRAN_TITRE, VueEcranTitre
+from ui.affichage import Affichage
+from core.game_classes import Game, Player, Vague
+from ui.vues import OPTIONS_ECRAN_TITRE, VueEcranTitre
 
 
 def main():
-    client = MongoClient(os.getenv("MONGO_URL"))
-    db = client["game_db"]
-    game = Game(Player("Joueur", 0, [], []), db, Vague(1, [], db))
+    db_path = os.getenv("SQLITE_DB_PATH", "game_db.sqlite")
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON;")
+    game = Game(Player("Joueur", 0, [], []), conn, Vague(1, [], conn))
 
     try:
         while True:
@@ -28,7 +29,7 @@ def main():
             if quitter:
                 game.Exit()
     finally:
-        client.close()
+        conn.close()
 
 
 if __name__ == "__main__":
