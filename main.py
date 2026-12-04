@@ -14,20 +14,21 @@ def main():
     game = Game(Player("Joueur", 0, [], []), conn, Vague(1, [], conn))
 
     try:
-        while True:
-            choix = Affichage.display_vue(
-                VueEcranTitre(), len(OPTIONS_ECRAN_TITRE))
-            quitter = False
-            if choix == 0:
-                quitter = game.LaunchGame()
-            elif choix == 1:
-                quitter = game.LoadGame()
-            elif choix == 2:
-                game.ShowLeaderboard()
-            elif choix == 3 or choix is None:
-                quitter = True
-            if quitter:
-                game.Exit()
+        with Affichage.console.screen():
+            while True:
+                choix = Affichage.display_vue(
+                    VueEcranTitre(), len(OPTIONS_ECRAN_TITRE))
+                quitter = False
+                if choix == 0:
+                    quitter = game.LaunchGame()
+                elif choix == 1:
+                    quitter = game.LoadGame()
+                elif choix == 2:
+                    game.ShowLeaderboard()
+                elif choix == 3 or choix is None:
+                    quitter = True
+                if quitter:
+                    game.Exit()
     finally:
         conn.close()
 

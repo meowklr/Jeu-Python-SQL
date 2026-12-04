@@ -112,7 +112,7 @@ class Enemy(Entity):
         message = f"{self.name} inflige {damage} points de dégâts à {target.name}"
         if not target.IsAlive():
             message += f"\n{target.name} est KO !"
-        Affichage.display_vue(VueInfoTour(player.team, message, ennemies))
+        Affichage.display_vue(VueInfoTour(player.team, message, ennemies), pause=not target.IsAlive())
 
     def _choose_target(self, team: List["Character"]) -> "Character | None":
         alive_characters = [char for char in team if char.IsAlive()]
@@ -197,7 +197,7 @@ class Character(Entity):
             message = f"{target.name} est vaincu !"
             if list_of_loot:
                 message += f"\n{self.name} récupère : {', '.join(item.name for item in list_of_loot)}"
-            Affichage.display_vue(VueInfoTour(player.team, message, ennemies))
+            Affichage.display_vue(VueInfoTour(player.team, message, ennemies), pause=bool(list_of_loot))
         return True
 
     def _equipment_bonus(self, stat: str) -> int:
@@ -352,7 +352,7 @@ class Vague:
 
         if player.IsTeamAlive():
             Affichage.display_vue(VueInfoTour(
-                player.team, f"Vague {self.vague_actuelle} terminée !", self.monsters))
+                player.team, f"Vague {self.vague_actuelle} terminée !", self.monsters), pause=True)
             self.vague_actuelle += 1
             player.ImproveScore(turn)
             self.monsters = []
@@ -444,7 +444,7 @@ class Game:
         )
         save_data.save(self.db)
         Affichage.display_vue(VueInfoTour(
-            self.player.team, f"Partie de {self.player.name} sauvegardée (vague {self.vague.vague_actuelle})", self.vague.monsters))
+            self.player.team, f"Partie de {self.player.name} sauvegardée (vague {self.vague.vague_actuelle})", self.vague.monsters), pause=True)
 
     def LoadGame(self) -> bool:
         """Charge une sauvegarde et la joue. Retourne True si le joueur veut quitter."""
@@ -482,7 +482,7 @@ class Game:
         # partie perdue : la sauvegarde n'a plus de sens
         SaveDB.delete(self.db, self.player.name)
         Affichage.display_vue(VueInfoTour(
-            self.player.team, f"Votre équipe est vaincue à la vague {self.vague.vague_actuelle}.\nScore final : {self.player.score}", self.vague.monsters))
+            self.player.team, f"Votre équipe est vaincue à la vague {self.vague.vague_actuelle}.\nScore final : {self.player.score}", self.vague.monsters), pause=True)
         choix = Affichage.display_vue(VueGameOver(), 2)
         return choix == 1
 

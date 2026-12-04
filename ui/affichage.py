@@ -1,3 +1,5 @@
+import msvcrt
+import time
 from typing import Callable, List
 from rich.panel import Panel
 from rich.text import Text
@@ -36,13 +38,18 @@ CANCEL_KEYS = (readchar.key.CTRL_C, readchar.key.ESC,
 class Affichage:
 
 	console = Console()
+	EVENT_DELAY = 0.8
 
 	@classmethod
-	def display_vue(cls, vue: Callable, max_index=1):
+	def display_vue(cls, vue: Callable, max_index=1, pause: bool = False):
 		if max_index <= 0:
 			max_index = 1
 		index_actuel = 0
 		with Live(vue(index_actuel), console=cls.console, refresh_per_second=20, transient=True) as live:
+			if pause:
+				time.sleep(cls.EVENT_DELAY)
+				while msvcrt.kbhit():
+					msvcrt.getwch()
 			while True:
 				touche = readchar.readkey()
 				if touche == readchar.key.UP:
