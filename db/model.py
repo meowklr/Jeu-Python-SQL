@@ -223,58 +223,88 @@ class SaveDB:
         lap = VagueDB.get_lap(db, self.vague_actuelle)
         difficulty = Difficulty.get_difficulty(db, lap)
         with db:
-            db.execute("DELETE FROM Saves WHERE player_name = ?", (self.player_name,))
-            cur = db.execute("INSERT INTO Saves (player_name, score, current_vague) VALUES (?, ?, ?)",(self.player_name, self.score, self.vague_actuelle))
-            save_id = cur.lastrowid
-            
-            for char in self.equipe:
-                base_char = db.execute("SELECT id, hp, attack, defense FROM Characters WHERE name = ?", (char.name,)).fetchone()
-                if base_char is None:
-                    raise ValueError(f"Personnage inconnu : {char.name}")
-                
-                cur_eq = db.execute("INSERT INTO Save_equipe (id_save, id_character, hp, max_hp, attack, defense) VALUES (?, ?, ?, ?, ?, ?)",
-                    (
-                        save_id,
-                        base_char["id"],
-                        max(0, min(char.hp, base_char["hp"])),
-                        base_char["hp"],
-                        base_char["attack"],
-                        base_char["defense"],
-                    )
-                )
-                save_equipe_id = cur_eq.lastrowid
+            save_id = self._create_save_row(db)
+            self._save_equipe(db, save_id)
+            self._save_monsters(db, save_id, difficulty)
+            self._save_inventaire(db, save_id)
 
-                for item in char.equipement:
-                    item_row = db.execute("SELECT id FROM Items WHERE name = ?",(item.name,)).fetchone()
-                    if item_row is None:
-                        raise ValueError(f"Item inconnu : {item.name}")
-                    db.execute("INSERT INTO Save_equipe_equipement (id_save_equipe, id_item) VALUES (?, ?)",(save_equipe_id, item_row["id"]))
+    def _create_save_row(self, db) -> int:
+        db.execute("DELETE FROM Saves WHERE player_name = ?", (self.player_name,))
+        cur = db.execute(
+            "INSERT INTO Saves (player_name, score, current_vague) VALUES (?, ?, ?)",
+            (self.player_name, self.score, self.vague_actuelle)
+        )
+        return cur.lastrowid
 
-            for mon in self.monsters:
-                base_mon = db.execute("SELECT id, hp, attack, defense FROM Monstres WHERE name = ?",(mon.name,)).fetchone()
-                if base_mon is None:
-                    base_mon = db.execute("SELECT id, hp, attack, defense FROM Monstres WHERE name = ?",(mon.name.rsplit(" ", 1)[0],)).fetchone()
-                if base_mon is None:
-                    raise ValueError(f"Monstre inconnu : {mon.name}")
+    def _save_equipe(self, db, save_id: int) -> None:
+        for char in self.equipe:
+            self._save_character(db, save_id, char)
 
-                max_hp = int(base_mon["hp"] * difficulty.health_multiplier)
-                attack = int(base_mon["attack"] * difficulty.attack_multiplier)
-                defense = int(base_mon["defense"] * difficulty.defense_multiplier)
-                hp = max(0, min(mon.hp, max_hp))
+    @classmethod
+    def _save_character(cls, db, save_id: int, char: CharacterSaveDB) -> None:
+        base_char = cls._find_base_character(db, char.name)
+        hp = max(0, min(char.hp, base_char["hp"]))
+        cur = db.execute(
+            "INSERT INTO Save_equipe (id_save, id_character, hp, max_hp, attack, defense) VALUES (?, ?, ?, ?, ?, ?)",
+            (save_id, base_char["id"], hp, base_char["hp"], base_char["attack"], base_char["defense"])
+        )
+        cls._save_equipements(db, cur.lastrowid, char.equipement)
 
-                db.execute("INSERT INTO Save_monsters (id_save, id_monstre, hp, max_hp, attack, defense) VALUES (?, ?, ?, ?, ?, ?)",(save_id, base_mon["id"], hp, max_hp, attack, defense))
+    @classmethod
+    def _save_equipements(cls, db, save_equipe_id: int, equipements: List["Item"]) -> None:
+        for item in equipements:
+            item_id = cls._get_item_id(db, item.name)
+            db.execute(
+                "INSERT INTO Save_equipe_equipement (id_save_equipe, id_item) VALUES (?, ?)",
+                (save_equipe_id, item_id)
+            )
 
-            for item in self.inventaire:
-                item_row = db.execute(
-                    "SELECT id FROM Items WHERE name = ?",
-                    (item.name,)
-                ).fetchone()
-                if item_row is None:
-                    raise ValueError(f"Item inconnu : {item.name}")
-                db.execute(
-                    "INSERT INTO Save_inventaire (id_save, id_item) VALUES (?, ?)",
-                    (save_id, item_row["id"])
-                )
+    def _save_monsters(self, db, save_id: int, difficulty: "Difficulty") -> None:
+        for mon in self.monsters:
+            self._save_monster(db, save_id, mon, difficulty)
+
+    @classmethod
+    def _save_monster(cls, db, save_id: int, mon: MonsterSaveDB, difficulty: "Difficulty") -> None:
+        base_mon = cls._find_base_monster(db, mon.name)
+        max_hp = int(base_mon["hp"] * difficulty.health_multiplier)
+        attack = int(base_mon["attack"] * difficulty.attack_multiplier)
+        defense = int(base_mon["defense"] * difficulty.defense_multiplier)
+        hp = max(0, min(mon.hp, max_hp))
+        db.execute(
+            "INSERT INTO Save_monsters (id_save, id_monstre, hp, max_hp, attack, defense) VALUES (?, ?, ?, ?, ?, ?)",
+            (save_id, base_mon["id"], hp, max_hp, attack, defense)
+        )
+
+    def _save_inventaire(self, db, save_id: int) -> None:
+        for item in self.inventaire:
+            item_id = self._get_item_id(db, item.name)
+            db.execute(
+                "INSERT INTO Save_inventaire (id_save, id_item) VALUES (?, ?)",
+                (save_id, item_id)
+            )
+
+    @staticmethod
+    def _find_base_character(db, name: str):
+        row = db.execute("SELECT id, hp, attack, defense FROM Characters WHERE name = ?", (name,)).fetchone()
+        if row is None:
+            raise ValueError(f"Personnage inconnu : {name}")
+        return row
+
+    @staticmethod
+    def _find_base_monster(db, name: str):
+        row = db.execute("SELECT id, hp, attack, defense FROM Monstres WHERE name = ?", (name,)).fetchone()
+        if row is None:
+            row = db.execute("SELECT id, hp, attack, defense FROM Monstres WHERE name = ?", (name.rsplit(" ", 1)[0],)).fetchone()
+        if row is None:
+            raise ValueError(f"Monstre inconnu : {name}")
+        return row
+
+    @staticmethod
+    def _get_item_id(db, name: str) -> int:
+        row = db.execute("SELECT id FROM Items WHERE name = ?", (name,)).fetchone()
+        if row is None:
+            raise ValueError(f"Item inconnu : {name}")
+        return row["id"]
 
     @classmethod
     def delete(cls, db, player_name: str) -> None:
